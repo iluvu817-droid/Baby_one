@@ -1,5 +1,5 @@
 /* 띠아네 육아기록 — service worker */
-var CACHE = 'babyone-v2';
+var CACHE = 'babyone-v3';
 var ASSETS = [
   './',
   './index.html',

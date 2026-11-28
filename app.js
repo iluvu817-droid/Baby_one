@@ -34,7 +34,7 @@
     nap:    { label: '낮잠',        icon: '☀️' },
     night:  { label: '밤잠',        icon: '🌙' },
     wake:   { label: '깸',          icon: '👀' },
-    feed:   { label: '수유',        icon: '🍼' },
+    feed:   { label: '분유',        icon: '🍼' },
     meal:   { label: '이유식',      icon: '🥣' },
     diaper: { label: '기저귀',      icon: '💩' },
     toilet: { label: '쉬·응가',     icon: '🚽' },
@@ -364,9 +364,9 @@
         return scard('수면', st.sleepCount ? fmtDur(st.sleepMin) : '—', st.sleepCount ? st.sleepCount + '회' : '기록 없음');
       }
       if (k === 'feed') {
-        var v = st.feeds ? (st.ml ? st.ml + 'ml' : '직수') : '—';
-        var s = st.feeds ? st.feeds + '회' + (st.ml && st.direct ? ' · 직수' + st.direct : '') : '기록 없음';
-        return scard('수유', v, s);
+        var v = st.feeds ? (st.ml ? st.ml + 'ml' : '—') : '—';
+        var s = st.feeds ? st.feeds + '회' : '기록 없음';
+        return scard('분유', v, s);
       }
       if (k === 'meal') {
         var last = latestInDay('meal', ui.day);
@@ -424,7 +424,7 @@
     var chips = '';
     if (!isToddler(state.child)) {
       var lf = lastWithin('feed', 24 * 3600000);
-      if (lf) chips += '<div class="hchip feed">🍼 <b>마지막 수유</b><em id="agoFeed">' + lf.ago + '</em></div>';
+      if (lf) chips += '<div class="hchip feed">🍼 <b>마지막 분유</b><em id="agoFeed">' + lf.ago + '</em></div>';
     } else {
       var lt = lastWithin('toilet', 24 * 3600000);
       if (lt) chips += '<div class="hchip toilet">🚽 <b>마지막 쉬·응가</b><em id="agoToilet">' + lt.ago + '</em></div>';
@@ -479,7 +479,7 @@
       badge = e ? fmtDur((+e - s) / 60000) : '자는 중 · ' + clockHM(Date.now() - s);
     } else {
       right = hm(s);
-      if (r.type === 'feed') badge = (r.direct ? '직수' : (r.amount ? r.amount + 'ml' : '')) + (r.probiotic ? (r.direct || r.amount ? ' · 🦠 유산균' : '🦠 유산균') : '');
+      if (r.type === 'feed') badge = (r.amount ? r.amount + 'ml' : '') + (r.probiotic ? (r.amount ? ' · 🦠 유산균' : '🦠 유산균') : '');
       else if (r.type === 'meal') badge = r.status ? STATUS[r.status] : '';
       else if (r.type === 'wake') badge = (r.minutes != null) ? (typeMeta(r.from || 'nap').label + ' ' + fmtDur(r.minutes) + ' 자고 깸') : '';
       else if (r.type === 'temp') { badge = Number(r.value).toFixed(1) + '°C'; hot = Number(r.value) >= 38; }
@@ -640,20 +640,20 @@
     save(); renderAll();
     showPanel({
       icon: '🍼',
-      title: '수유 기록 · ' + hm(now),
-      sub: '양을 알면 아래에서 톡 · 유산균도 같이 담을 수 있어요',
+      title: '분유 기록 · ' + hm(now),
+      sub: '먹인 양을 골라주세요 · 유산균도 같이 담을 수 있어요',
       chips: [
-        { label: '120ml', v: 120, onTap: function () { r.amount = 120; r.direct = false; save(); renderAll(); } },
-        { label: '160ml', v: 160, onTap: function () { r.amount = 160; r.direct = false; save(); renderAll(); } },
-        { label: '200ml', v: 200, onTap: function () { r.amount = 200; r.direct = false; save(); renderAll(); } },
-        { label: '직수', v: 'direct', onTap: function () { r.direct = true; r.amount = null; save(); renderAll(); } },
+        { label: '150ml', v: 150, onTap: function () { r.amount = 150; r.direct = false; save(); renderAll(); } },
+        { label: '180ml', v: 180, onTap: function () { r.amount = 180; r.direct = false; save(); renderAll(); } },
+        { label: '210ml', v: 210, onTap: function () { r.amount = 210; r.direct = false; save(); renderAll(); } },
+        { label: '240ml', v: 240, onTap: function () { r.amount = 240; r.direct = false; save(); renderAll(); } },
         {
           label: '+ 유산균', labelOn: '🦠 유산균 ✓', toggle: true,
           isOn: function () { return !!r.probiotic; },
           onTap: function () { r.probiotic = !r.probiotic; save(); renderAll(); }
         }
       ],
-      valueOf: function () { return r.direct ? 'direct' : r.amount; },
+      valueOf: function () { return r.amount; },
       undo: snap
     });
     autoSyncSoon();
@@ -972,8 +972,7 @@
     }
     if (r.type === 'feed') {
       body += '<div class="frow"><label>양</label><input type="number" id="fAmount" inputmode="numeric" min="0" max="600" step="10" value="' + (r.amount || '') + '" placeholder="ml"><span class="unit">ml</span></div>' +
-        '<div class="chips" id="fDirectChips"><button class="chip' + (r.direct ? ' on' : '') + '" data-direct="1">직수였어요</button>' +
-        '<button class="chip' + (r.probiotic ? ' on' : '') + '" data-pro="1">🦠 유산균 같이</button></div>';
+        '<div class="chips" id="fFeedChips"><button class="chip' + (r.probiotic ? ' on' : '') + '" data-pro="1">🦠 유산균 같이</button></div>';
     }
     if (r.type === 'meal') {
       body += '<div class="field"><label>먹은 정도</label><div class="chips" id="fStatusChips">' +
@@ -1030,17 +1029,9 @@
             $$('[data-status]', stChips).forEach(function (x) { x.classList.toggle('on', x === btn); });
           });
         }
-        var dChips = $('#fDirectChips', b);
+        var dChips = $('#fFeedChips', b);
         if (dChips) {
           dChips.addEventListener('click', function (e) {
-            var btn = e.target.closest('[data-direct]');
-            if (btn) {
-              var on = !btn.classList.contains('on');
-              btn.classList.toggle('on', on);
-              var amt = $('#fAmount', b);
-              if (amt) { amt.disabled = on; if (on) amt.value = ''; }
-              return;
-            }
             var pro = e.target.closest('[data-pro]');
             if (pro) pro.classList.toggle('on');
           });
@@ -1099,10 +1090,9 @@
       } else r.end = null;
     }
     if (r.type === 'feed') {
-      r.direct = !!$('#fDirectChips [data-direct].on', body);
-      r.probiotic = !!$('#fDirectChips [data-pro].on', body);
+      r.probiotic = !!$('#fFeedChips [data-pro].on', body);
       var amt = $('#fAmount', body).value;
-      r.amount = r.direct ? null : (amt ? Number(amt) : null);
+      r.amount = amt ? Number(amt) : null;
     }
     if (r.type === 'meal') { var on = $('#fStatusChips .chip.on', body); r.status = on ? on.dataset.status : ''; }
     if (r.type === 'temp') { var tv = $('#fTemp', body).value; if (tv) r.value = clampTemp(Number(tv)); }
@@ -1283,14 +1273,14 @@
     var top = niceMax(max, step);
     var avg = feedDays ? sum / feedDays : 0;
     var body = chartSVG({
-      H: 148, days: days, max: top, step: step, label: '수유량 그래프',
+      H: 148, days: days, max: top, step: step, label: '분유량 그래프',
       yFmt: function (v) { return String(v); },
       parts: function (d) { return [{ v: d.st.ml, c: '#F4A6B8' }]; },
       valueLabel: function (d) { return d.st.ml ? String(d.st.ml) : null; },
       avg: avg
     });
-    if (!feedDays) body += '<div class="gempty">아직 수유량 기록이 없어요</div>';
-    return card('수유량', feedDays ? '하루 평균 ' + Math.round(avg) + 'ml' : 'ml', body, '<i style="--c:#F4A6B8"></i>ml<i class="dash"></i>평균');
+    if (!feedDays) body += '<div class="gempty">아직 분유 기록이 없어요</div>';
+    return card('분유량', feedDays ? '하루 평균 ' + Math.round(avg) + 'ml' : 'ml', body, '<i style="--c:#F4A6B8"></i>ml<i class="dash"></i>평균');
   }
 
   function mealCard(days, childId) {
@@ -1431,7 +1421,7 @@
     if (cfg.summary.indexOf('feed') > -1) {
       var fd = days.filter(function (d) { return d.st.feeds; });
       var avgF = fd.length ? fd.reduce(function (a, d) { return a + d.st.ml; }, 0) / fd.length : 0;
-      g.push(scard('평균 수유', avgF ? Math.round(avgF) + 'ml' : '—', fd.length ? fd.length + '일 기록' : '기록 없음'));
+      g.push(scard('평균 분유', avgF ? Math.round(avgF) + 'ml' : '—', fd.length ? fd.length + '일 기록' : '기록 없음'));
     } else {
       var mDays = days.filter(function (d) { var m = latestInDay('mood', d.key); return !!m; });
       var cnt = { best: 0, good: 0, ok: 0, tired: 0 };
@@ -1463,7 +1453,7 @@
     var parts = [];
     parts.push('수면 ' + st.sleepCount + '회(' + (st.sleepCount ? fmtDur(st.sleepMin) : '0분') + ')');
     if (!isToddler(childId)) {
-      parts.push('수유 ' + st.feeds + '회(' + (st.feeds ? (st.ml ? st.ml + 'ml' : '직수') + (st.ml && st.direct ? '·직수' + st.direct : '') : '0ml') + ')');
+      parts.push('분유 ' + st.feeds + '회(' + (st.ml ? st.ml + 'ml' : '0ml') + ')');
       parts.push('이유식 ' + st.meals + '회');
     } else {
       var m = latestInDay('mood', key, childId);
@@ -1510,7 +1500,7 @@
           when = hm(s) + (e ? '–' + hm(e) : '–');
           body = e ? fmtDur((e - s) / 60000) : '자는 중';
         } else if (r.type === 'feed') {
-          body = r.direct ? '직수' : (r.amount ? r.amount + 'ml' : '');
+          body = r.amount ? r.amount + 'ml' : '';
           if (r.probiotic) body = (body ? body + ' · ' : '') + '유산균';
         } else if (r.type === 'temp') body = Number(r.value).toFixed(1) + '°C';
         else if (r.type === 'fever') body = r.med && MED[r.med] ? MED[r.med].label : '해열제';
@@ -1526,7 +1516,7 @@
     lines.push('');
     var sum = ['수면 ' + st.sleepCount + '회(' + (st.sleepCount ? fmtDur(st.sleepMin) : '0분') + ')'];
     if (!isToddler(childId)) {
-      sum.push('수유 ' + st.feeds + '회(' + (st.ml ? st.ml + 'ml' : (st.direct ? '직수' : '0ml')) + ')');
+      sum.push('분유 ' + st.feeds + '회(' + (st.ml ? st.ml + 'ml' : '0ml') + ')');
       sum.push('이유식 ' + st.meals + '회');
     } else {
       var mm = latestInDay('mood', key, childId);
@@ -1581,8 +1571,8 @@
     if (document.activeElement !== el.birthDdiyong) el.birthDdiyong.value = state.birth.ddiyong || '';
     el.modeAtti.setAttribute('aria-checked', isToddler('atti') ? 'true' : 'false');
     el.modeDdiyong.setAttribute('aria-checked', isToddler('ddiyong') ? 'true' : 'false');
-    el.modeHintAtti.textContent = isToddler('atti') ? '유아 모드 · 기분 · 영양제 · 배변훈련' : '영아 모드 · 수유 · 이유식';
-    el.modeHintDdiyong.textContent = isToddler('ddiyong') ? '유아 모드 · 기분 · 영양제 · 배변훈련' : '영아 모드 · 수유 · 이유식';
+    el.modeHintAtti.textContent = isToddler('atti') ? '유아 모드 · 기분 · 영양제 · 배변훈련' : '영아 모드 · 분유 · 이유식';
+    el.modeHintDdiyong.textContent = isToddler('ddiyong') ? '유아 모드 · 기분 · 영양제 · 배변훈련' : '영아 모드 · 분유 · 이유식';
     var aA = ageOf(state.birth.atti, ui.day), aD = ageOf(state.birth.ddiyong, ui.day);
     el.ageHintAtti.textContent = aA ? aA.text : '';
     el.ageHintDdiyong.textContent = aD ? aD.text : '';
@@ -1730,13 +1720,12 @@
       return { childId: childId, type: 'sleep', sleepType: night ? 'night' : 'nap', text: text };
     }
 
-    /* 수유 (분유·수유처럼 확실한 말) */
-    if (/수유|분유|모유|맘마|직수/.test(t)) {
-      var direct = /직수|모유/.test(t);
+    /* 분유 (분유·수유처럼 확실한 말) */
+    if (/수유|분유|맘마/.test(t)) {
       return {
         childId: childId, type: 'feed',
-        amount: direct ? null : (amounts.length ? amounts[0] : null),
-        direct: direct,
+        amount: amounts.length ? amounts[0] : null,
+        direct: false,
         probiotic: /유산균/.test(t),
         text: text
       };
@@ -1767,7 +1756,7 @@
     }
 
 
-    /* 그냥 "먹었어" → 수유 */
+    /* 그냥 "먹었어" → 분유 */
     if (/먹었|먹였|먹음/.test(t)) {
       return {
         childId: childId, type: 'feed',
@@ -1824,7 +1813,7 @@
       }
     } else if (p.type === 'feed') {
       list.push({ id: uid(), type: 'feed', start: iso, amount: p.amount, direct: !!p.direct, probiotic: !!p.probiotic, memo: '' });
-      msg = '수유' + (p.direct ? ' 직수' : (p.amount ? ' ' + p.amount + 'ml' : '')) + (p.probiotic ? ' + 유산균' : '');
+      msg = '분유' + (p.amount ? ' ' + p.amount + 'ml' : '') + (p.probiotic ? ' + 유산균' : '');
     } else if (p.type === 'meal') {
       list.push({ id: uid(), type: 'meal', start: iso, status: p.status || '', memo: '' });
       msg = typeMeta('meal', target).label + (p.status ? ' ' + STATUS[p.status] : '');
@@ -1924,7 +1913,7 @@
       '<div class="chips" id="vEx">' + examples.map(function (e) {
         return '<button class="chip" data-ex="' + esc(e) + '">' + esc(e) + '</button>';
       }).join('') + '</div>' +
-      '<p class="vhint"><b>말로 하면 알아서 골라 기록해요.</b><br>아이 · 수유 · 잠 · 깸 · 이유식 · 체온 · 해열제 · 쉬·응가 · 영양제 · 기분<br>어디에도 안 걸리는 말은 오늘의 한 줄 메모로 남겨요.</p>';
+      '<p class="vhint"><b>말로 하면 알아서 골라 기록해요.</b><br>아이 · 분유 · 잠 · 깸 · 이유식 · 체온 · 해열제 · 쉬·응가 · 영양제 · 기분<br>어디에도 안 걸리는 말은 오늘의 한 줄 메모로 남겨요.</p>';
 
     openSheet({
       title: '🎤 말육아',
