@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1">
+<title>띠아네 육아기록</title>
+<meta name="apple-mobile-web-app-title" content="띠아네 기록">
+<meta name="application-name" content="띠아네 기록">
+<meta name="description" content="버튼 하나만 톡 누르면 낮잠·밤잠·깸·수유·이유식이 바로 기록되는 초간단 육아 일지">
+<meta name="theme-color" content="#FAF7F2">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="apple-touch-icon" href="./apple-touch-icon.png">
+<link rel="icon" type="image/png" href="./icon-192.png">
+<link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+
+<div class="app">
+
+  <header class="topbar">
+    <div class="brand"><span class="bmark">🍼</span><span class="bname">띠아네 육아기록</span></div>
+    <div class="hacts">
+      <button class="iconbtn" id="btnTheme" aria-label="야간 모드">🌙</button>
+      <button class="iconbtn" id="copyLine" aria-label="오늘 요약 복사" title="오늘 요약 복사">
+        <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="8" y="3.5" width="12" height="16" rx="3"/>
+          <path d="M16 3.5V3a2 2 0 0 0-2-2h-6a2 2 0 0 0-2 2v13"/>
+          <path d="M6 6.5H5a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h9"/>
+        </svg>
+      </button>
+      <button class="iconbtn" id="goSettings" aria-label="설정으로">
+        <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round">
+          <path d="M3.5 7h8"/><path d="M16.5 7h4"/>
+          <path d="M3.5 12h4"/><path d="M12.5 12h8"/>
+          <path d="M3.5 17h10"/><path d="M18.5 17h2"/>
+          <circle cx="13.5" cy="7" r="2.2"/>
+          <circle cx="9.5" cy="12" r="2.2"/>
+          <circle cx="15.5" cy="17" r="2.2"/>
+        </svg>
+      </button>
+    </div>
+  </header>
+
+  <div class="seg" id="childSeg" role="tablist" aria-label="아이 선택">
+    <button data-child="atti" class="on" role="tab" aria-selected="true">
+      <b>👶 아띠</b><span class="seg-age" id="ageAtti">D+—</span>
+    </button>
+    <button data-child="ddiyong" role="tab" aria-selected="false">
+      <b>👧 띠용이</b><span class="seg-age" id="ageDdiyong">D+—</span>
+    </button>
+  </div>
+
+  <!-- ══════════ 오늘 기록 ══════════ -->
+  <section class="tab on" id="tab-today">
+
+    <div class="dateline">
+      <button class="dnav" id="prevDay" aria-label="이전 날">‹</button>
+      <button class="dcenter" id="openCal">
+        <b id="dTitle">오늘</b>
+        <span id="dSub">11월 28일 토요일</span>
+      </button>
+      <button class="dnav" id="nextDay" aria-label="다음 날">›</button>
+    </div>
+
+    <div class="sleepbar" id="sleepBar" hidden>
+      <span class="sb-ico" id="sbIco">😴</span>
+      <div class="sb-txt">
+        <b id="sbTitle">낮잠 자는 중</b>
+        <span class="sb-time"><em id="sbTimer">00:00</em> 경과</span>
+      </div>
+      <button class="sb-btn" id="sbWake">깸</button>
+    </div>
+
+    <div class="summary" id="summary"></div>
+
+    <div class="healthbar" id="healthBar" hidden></div>
+
+    <div class="pad">
+      <div class="bigrid" id="bigrid"></div>
+
+      <div class="smalls" id="smalls"></div>
+
+      <button class="voicecard" id="voiceCard" aria-label="말육아 - 말로 기록하기">
+        <span class="vic">🎤</span>
+        <span class="vt"><b>말육아</b><span>말하면 알아서 기록해요</span></span>
+        <span class="varrow">말하기 ›</span>
+      </button>
+
+      <div class="qpanel" id="qpanel" hidden>
+        <div class="qp-top">
+          <span class="qp-ico" id="qpIco">🍼</span>
+          <div class="qp-txt"><b id="qpTitle"></b><span id="qpSub"></span></div>
+          <button class="qp-x" id="qpClose" aria-label="닫기">✕</button>
+        </div>
+        <div class="qp-chips" id="qpChips"></div>
+        <div class="qp-foot">
+          <button class="qp-undo" id="qpUndo">↩ 실행 취소</button>
+          <span class="qp-bar"><i id="qpBar"></i></span>
+        </div>
+      </div>
+    </div>
+
+    <div class="tlhead">
+      <h2 class="sechead">기록</h2>
+      <span class="tlhint" id="countText">오늘 0개</span>
+    </div>
+
+    <div class="memocard" id="memoCard">
+      <div class="memorow">
+        <span class="memoicon">📝</span>
+        <input class="memoin" id="memoInput" type="text" maxlength="120"
+               placeholder="한 줄 메모 (예: 오후에 열이 올랐어요)" autocomplete="off">
+        <button class="micbtn" id="memoMic" aria-label="말로 적기">🎤</button>
+        <button class="memosend" id="memoSave" aria-label="메모 저장">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l7 7 7-7"/><path d="M12 4v14"/></svg>
+        </button>
+      </div>
+      <div class="memohint" id="memoHint">🎤를 누르고 말하면 그대로 적혀요</div>
+    </div>
+    <div class="timeline" id="timeline"></div>
+  </section>
+
+  <!-- ══════════ 그래프 ══════════ -->
+  <section class="tab" id="tab-graph">
+    <div class="rangebar" role="tablist" aria-label="기간">
+      <button data-range="7" class="on" role="tab">7일</button>
+      <button data-range="14" role="tab">14일</button>
+    </div>
+
+    <div class="gsum" id="gsum"></div>
+
+    <div id="charts"></div>
+
+    <p class="gnote">그래프는 이 기기에 저장된 기록으로 그려요. 노션에 보내 둔 기록은 설정에서 연동해요.</p>
+  </section>
+
+  <!-- ══════════ 설정·연동 ══════════ -->
+  <section class="tab" id="tab-settings">
+
+    <h2 class="sechead">👶 아이 생일</h2>
+    <div class="card">
+      <p class="cdesc">생일을 저장하면 상단에 <b>D+일수 · 몇개월 몇일</b>이 자동으로 보여요.</p>
+      <div class="frow"><label>👶 아띠</label><input type="date" id="birthAtti"><span class="fhint" id="ageHintAtti"></span></div>
+      <div class="frow"><label>👧 띠용이</label><input type="date" id="birthDdiyong"><span class="fhint" id="ageHintDdiyong"></span></div>
+      <div class="crow"><button class="btn ghost sm" id="saveBirth">생일 저장</button></div>
+    </div>
+
+    <h2 class="sechead">🔁 육아전환</h2>
+    <div class="card">
+      <p class="cdesc">아이가 크면 <b>유아 모드</b>로 바꿔주세요. 수유·이유식 대신 <b>기분·영양제·배변훈련</b> 버튼으로 바뀝니다.</p>
+      <div class="srow">
+        <div class="srow-txt">
+          <b>👶 아띠 · 유아 모드</b>
+          <span id="modeHintAtti">영아 모드 · 수유 · 이유식</span>
+        </div>
+        <button class="switch" id="modeAtti" role="switch" aria-checked="false" aria-label="아띠 유아 모드"><i></i></button>
+      </div>
+      <div class="srow">
+        <div class="srow-txt">
+          <b>👧 띠용이 · 유아 모드</b>
+          <span id="modeHintDdiyong">유아 모드 · 기분 · 영양제 · 배변훈련</span>
+        </div>
+        <button class="switch" id="modeDdiyong" role="switch" aria-checked="true" aria-label="띠용이 유아 모드"><i></i></button>
+      </div>
+      <p class="cstatus" id="modeStatus">바꾸면 화면 버튼과 그래프가 바로 바뀌어요</p>
+    </div>
+
+    <h2 class="sechead">📎 노션 연동</h2>
+    <div class="card">
+      <p class="cdesc">Apps Script 주소를 한 번만 넣어두면, 기록이 노션 데이터베이스에 차곡차곡 쌓여요.</p>
+      <input class="tinput" id="webhookUrl" type="url" inputmode="url" autocomplete="off" spellcheck="false"
+             placeholder="https://script.google.com/macros/s/.../exec">
+      <div class="crow">
+        <button class="btn ghost sm" id="saveWebhook">주소 저장</button>
+        <button class="btn primary sm" id="syncNow">노션으로 지금 동기화</button>
+      </div>
+      <div class="srow">
+        <div class="srow-txt">
+          <b>새 기록 자동 전송</b>
+          <span>기록을 남길 때마다 조용히 보내요</span>
+        </div>
+        <button class="switch" id="autoSync" role="switch" aria-checked="false" aria-label="자동 전송"><i></i></button>
+      </div>
+      <p class="cstatus" id="syncStatus">아직 보낸 적 없어요</p>
+    </div>
+
+    <details class="card acc">
+      <summary>노션 연동 준비 (3분)</summary>
+      <ol class="steps">
+        <li>노션에서 새 데이터베이스를 만들고 열 이름을 <code>이름</code> · <code>날짜</code> · <code>아이</code> · <code>유형</code> · <code>시각</code> · <code>수면(분)</code> · <code>수유(ml)</code> · <code>메모</code> 로 맞춰요.</li>
+        <li><a href="https://www.notion.so/my-integrations" target="_blank" rel="noopener">notion.so/my-integrations</a> 에서 Integration을 만들고 <b>시크릿 키</b>를 복사해요.</li>
+        <li>그 데이터베이스 페이지에서 <b>⋯ → 연결 → 만든 Integration</b> 을 추가해요.</li>
+        <li>Google 스프레드시트 → <b>확장 프로그램 → Apps Script</b> 에 <code>apps-script-notion.gs</code> 내용을 붙이고, 위쪽 <code>NOTION_TOKEN</code> · <code>DATABASE_ID</code> 를 채운 뒤 <b>배포 → 웹 앱</b>(액세스: 모든 사용자)으로 배포해요.</li>
+        <li>나온 <code>/exec</code> 주소를 위 칸에 붙여넣고 <b>주소 저장</b> → <b>노션으로 지금 동기화</b>.</li>
+      </ol>
+    </details>
+
+    <h2 class="sechead">📋 복사해서 붙여넣기</h2>
+    <div class="card">
+      <p class="cdesc">설정이 없어도 노션 페이지에 바로 붙여넣을 수 있어요. 표로 붙으면 노션에서 표가 돼요.</p>
+      <div class="crow col">
+        <button class="btn ghost" id="copyNotion">📋 노션 복붙용 복사 (표)</button>
+        <button class="btn ghost" id="copyLine2">📋 카톡용 한 줄 복사</button>
+      </div>
+      <pre class="prev" id="copyPreview"></pre>
+    </div>
+
+    <h2 class="sechead">💾 백업·복원</h2>
+    <div class="card">
+      <p class="cdesc">기록은 이 아이폰 안에만 저장돼요. 가끔 파일로 내보내 두면 안전해요.</p>
+      <div class="crow">
+        <button class="btn ghost sm" id="exportBtn">JSON 내보내기</button>
+        <label class="btn ghost sm filelabel">복원하기<input type="file" id="importFile" accept="application/json,.json" hidden></label>
+      </div>
+    </div>
+
+    <h2 class="sechead">🏠 홈 화면에 추가</h2>
+    <div class="card">
+      <p class="cdesc">아이폰 사파리에서 <b>공유 버튼 → 홈 화면에 추가</b>를 누르면 앱처럼 전체 화면으로 열려요. 한 번 열어두면 인터넷 없이도 기록돼요.</p>
+    </div>
+
+    <h2 class="sechead">🗂 데이터</h2>
+    <div class="card">
+      <p class="cdesc" id="dataCount">저장된 기록 0개</p>
+      <div class="crow">
+        <button class="btn ghost sm danger" id="clearBtn">모두 지우기</button>
+      </div>
+    </div>
+
+    <p class="gnote">띠아네 육아기록 · 기록은 이 기기(localStorage)에만 저장돼요.</p>
+  </section>
+
+</div>
+
+<nav class="tabbar" role="tablist" aria-label="화면">
+  <button class="tb on" data-tab="today" role="tab" aria-selected="true"><span class="tbico">📝</span><span>오늘 기록</span></button>
+  <button class="tb" data-tab="graph" role="tab" aria-selected="false"><span class="tbico">📊</span><span>그래프</span></button>
+  <button class="tb" data-tab="settings" role="tab" aria-selected="false"><span class="tbico">⚙️</span><span>설정·연동</span></button>
+</nav>
+
+<div class="backdrop" id="backdrop"></div>
+
+<section class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle" aria-hidden="true">
+  <div class="grab"></div>
+  <div class="sheet-head">
+    <div>
+      <h2 id="sheetTitle">기록</h2>
+      <p class="sheet-sub" id="sheetSub"></p>
+    </div>
+    <button class="iconbtn" id="sheetClose" aria-label="닫기">
+      <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
+    </button>
+  </div>
+  <div class="sheet-body" id="sheetBody"></div>
+  <div class="sheet-foot" id="sheetFoot"></div>
+</section>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="./app.js"></script>
+</body>
+</html>
